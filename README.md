@@ -7,7 +7,7 @@ Workflow-Integration-Plugin für DaVinci Resolve Studio (macOS). Gegenstück zu 
 - **Stabilisieren:** stabilisiert die markierten Clips. Klappt das bei einem Clip mit Speed nicht direkt, wird er vorher zum Compound Clip. Auch als Script für einen Shortcut.
 - **Interview Enhance:** verbessert Interviews aus `03_Audio/…Interview(s)` lokal mit DeepFilterNet: Rauschen raus, voller, P-Laute gedämpft, −8 LUFS.
 
-Resolve speichert Projekte in einer Datenbank, nicht neben dem Footage. Den Projektordner (der mit `02_Footage` usw.) wählst du deshalb einmal pro Projekt über **Ordner** im Panel, danach merkt es ihn sich.
+Resolve speichert Projekte in einer Datenbank, nicht neben dem Footage. Das Panel sucht deshalb einen Ordner, der wie das Resolve-Projekt heißt (unter `~/Documents/filmmaking` und `/Volumes`); sonst wählst du ihn einmal über **Ordner**, danach merkt es ihn sich.
 
 Braucht **DaVinci Resolve Studio**. Die kostenlose Version lädt keine Workflow-Integration-Plugins.
 
@@ -37,6 +37,10 @@ Danach:
    ```
 
    Ist die Taste in Resolve schon belegt, wähl lieber eine freie Kombination.
+
+**Automatisch mit Resolve öffnen:** Resolve startet Workflow-Plugins nicht selbst. `tools/autostart.sh install` (oder `--autostart` beim Installer) legt die kleine App `~/Applications/Edit Tools Autostart.app` an, die beim Login startet und einmal pro Resolve-Start den Menüpunkt Workspace › Workflow Integrations › Edit Tools anklickt, sobald Resolve vorne ist. Sie braucht die Freigabe unter Systemeinstellungen › Datenschutz & Sicherheit › Bedienungshilfen (und einmal „System Events steuern“). Die Logik liegt in `tools/autostart-core.applescript`, Änderungen daran brauchen keine neue Freigabe. Log: `~/Library/Logs/EditTools/autostart.log`.
+
+**Palette:** Das Fenster ist rahmenlos, bleibt über Resolve und verschwindet, wenn ein anderes Programm vorne ist. Mit „–“ klappt es zum runden Button ein (ziehen zum Verschieben, klicken zum Ausklappen); die Zahl daran zählt neu importierte Dateien. Auto-Sync läuft in beiden Zuständen.
 
 `WorkflowIntegration.node` (Blackmagics Brücke zu Resolve) ist nicht im Repo. Der Installer kopiert sie aus deiner Resolve-Installation.
 

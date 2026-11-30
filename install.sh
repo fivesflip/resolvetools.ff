@@ -2,6 +2,7 @@
 # Edit Tools for DaVinci Resolve Studio – installer (macOS)
 #   curl -fsSL https://raw.githubusercontent.com/fivesflip/resolvetools.ff/main/install.sh | bash
 #   … | bash -s -- --enhance     also sets up Interview Enhance (ffmpeg + Python environment)
+#   … | bash -s -- --autostart   also opens the plugin automatically with Resolve (needs Accessibility)
 set -euo pipefail
 
 REPO="fivesflip/resolvetools.ff"
@@ -11,8 +12,8 @@ DEST="$PLUGINS/com.fivesflip.resolvetools"
 BRIDGE="$BMD/Developer/Workflow Integrations/Examples/SamplePlugin/WorkflowIntegration.node"
 SCRIPTS="$HOME/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Scripts/Edit"
 VENV="$HOME/Library/Application Support/EditTools/venv"
-ENHANCE=0
-[ "${1:-}" = "--enhance" ] && ENHANCE=1
+ENHANCE=0; AUTOSTART=0
+for a in "$@"; do case "$a" in --enhance) ENHANCE=1 ;; --autostart) AUTOSTART=1 ;; esac; done
 
 [ "$(uname)" = "Darwin" ] || { echo "Nur macOS wird unterstützt."; exit 1; }
 [ -f "$BRIDGE" ] || { echo "DaVinci Resolve Studio nicht gefunden ($BRIDGE fehlt)."; exit 1; }
@@ -58,6 +59,8 @@ if [ "$ENHANCE" = 1 ]; then
   "$VENV/bin/pip" install --quiet -r "$DEST/tools/requirements.txt"
   echo "• Interview Enhance bereit"
 fi
+
+if [ "$AUTOSTART" = 1 ]; then "$DEST/tools/autostart.sh" install; fi
 
 echo
 echo "Fertig. DaVinci Resolve Studio neu starten → Workspace › Workflow Integrations › Edit Tools."
