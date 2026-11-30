@@ -42,8 +42,10 @@ async function installUpdate(v) {
   $('upd').textContent = `Update v${v} …`;
   try {
     const now = await updater.install();
-    log(`Update auf v${now} installiert. Änderungen am Fenster selbst erst nach Neuöffnen des Plugins.`);
-    setTimeout(() => location.reload(), 1500);
+    // No reload: re-initialising Resolve's bridge in a reloaded page hangs. The new version is
+    // active the next time the plugin is opened; until then this version keeps running.
+    log(`Update auf v${now} installiert, aktiv beim nächsten Öffnen des Plugins.`);
+    $('upd').textContent = `v${now} beim nächsten Öffnen`;
   } catch (e) {
     updating = false;
     log('Update fehlgeschlagen: ' + e.message);
@@ -92,7 +94,10 @@ function noteImported(n) {
   unseen += n;
   $('badge').textContent = unseen > 99 ? '99+' : String(unseen);
 }
-document.addEventListener('keydown', e => { if (e.key === 'I' && e.metaKey && e.altKey) ipcRenderer.invoke('devtools'); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'I' && e.metaKey && e.altKey) ipcRenderer.invoke('devtools');
+  if (e.key === 'r' && e.metaKey) e.preventDefault();   // reloading would hang the Resolve bridge
+});
 window.addEventListener('beforeunload', () => window.CleanupResolveInterface && window.CleanupResolveInterface());
 
 function leds() {
@@ -118,6 +123,29 @@ let projectId = '', projectName = '', root = null, known = new Set(), lastSizes 
 let proxyDone = new Set(), proxyLinked = new Set();
 let busy = false, seqBusy = false, enhRunning = false, cycle = 0;
 const rootKey = id => 'editToolsRoot:' + id;
+// Without a picked folder, look for a folder named like the Resolve project (case-insensitive)
+// that contains 02_Footage / 03_Audio / 04_Graphics, a few levels below these places.
+const SEARCH_ROOTS = [path.join(os.homedir(), 'Documents', 'filmmaking'), '/Volumes'];
+const SEARCH_DEPTH = 4;
+function findRootByName(name) {
+  const want = nfc(name).trim().toLowerCase();
+  const isProject = d => ['02_Footage', '03_Audio', '04_Graphics'].some(w => fs.existsSync(path.join(d, w)));
+  for (const base of SEARCH_ROOTS) {
+    const queue = [[base, 0]];
+    while (queue.length) {
+      const [dir, depth] = queue.shift();
+      let entries = [];
+      try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { continue; }
+      for (const e of entries) {
+        if (!e.isDirectory() || e.name.startsWith('.') || /^(02_Footage|03_Audio|04_Graphics|05_Proxies|06_Exports|Library|System)$/.test(e.name)) continue;
+        const full = path.join(dir, e.name);
+        if (nfc(e.name).trim().toLowerCase() === want && !/TEMPLATE/i.test(full) && isProject(full)) return full;
+        if (depth + 1 < SEARCH_DEPTH) queue.push([full, depth + 1]);
+      }
+    }
+  }
+  return null;
+}
 
 function refreshKnown() {
   known = new Set(rv.mediaItems().map(m => nfc(m.path)));
@@ -146,6 +174,10 @@ function updateProject() {
   projectId = info.id;
   projectName = info.name;
   root = store.get(rootKey(projectId), null);
+  if (!root) {
+    root = findRootByName(projectName);
+    if (root) { store.set(rootKey(projectId), root); log(`Projektordner über den Namen gefunden: ${root}`); }
+  }
   if (root && !fs.existsSync(root)) log(`Projektordner nicht erreichbar: ${root}`);
   lastSizes = new Map();
   proxyDone = new Set(); proxyLinked = new Set();
