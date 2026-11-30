@@ -101,6 +101,25 @@
   #log { font: 10.5px/1.5 Mono, monospace; color: var(--muted); white-space: pre-wrap; max-height: 34vh; overflow: auto;
          margin-top: 8px; user-select: text; }
   .project .txt { flex: 1; }
+  /* palette window: frameless and transparent, so the page draws its own rounded panel */
+  html { background: transparent !important; }
+  body { background: var(--bg); border: 1px solid var(--edge); border-radius: 14px; min-height: 100vh; overflow-x: hidden; }
+  header { -webkit-app-region: drag; cursor: grab; }
+  header button { -webkit-app-region: no-drag; }
+  .fold { margin-left: 8px; width: 26px; height: 22px; border-radius: 6px; border: 1px solid var(--edge); background: var(--key);
+          color: var(--ink); font: 600 14px/1 Rounded, -apple-system, sans-serif; cursor: pointer; padding: 0; }
+  #mini { display: none; }
+  body.mini { background: transparent; border: 0; padding: 0; min-height: 0; overflow: hidden; }
+  body.mini > *:not(#mini):not(script) { display: none !important; }
+  body.mini #mini { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; cursor: pointer;
+          background: var(--plate); border: 1px solid var(--rim); box-shadow: 0 2px 8px rgba(0,0,0,.45); position: relative; }
+  #mini b { font: 700 13px Rounded, -apple-system, sans-serif; color: var(--ink); letter-spacing: -.02em; }
+  #mini .ring { position: absolute; inset: 3px; border-radius: 50%; border: 2px solid var(--muted); opacity: .35; }
+  #mini.on .ring { border-color: var(--ink); opacity: 1; }
+  #mini.busy .ring { border-color: var(--ink); opacity: 1; animation: blink 1s ease-in-out infinite; }
+  #mini .badge { position: absolute; top: -2px; right: -2px; min-width: 16px; height: 16px; border-radius: 8px; padding: 0 4px;
+          background: var(--accent); color: var(--accent-ink); font: 700 10px/16px Mono, monospace; text-align: center; }
+  #mini .badge:empty { display: none; }
   #pick { height: 28px; padding: 0 10px; font-size: 11.5px; }
 </style></head>
 <body>
@@ -108,7 +127,9 @@
     <span class="led" id="ledMain"></span>
     <h1>edit tools</h1><span class="ver" id="ver"></span>
     <button class="upd" id="upd" hidden></button>
+    <button class="fold" id="fold" title="Einklappen (Auto-Sync läuft weiter)">–</button>
   </header>
+  <div id="mini" title="Edit Tools – klicken zum Ausklappen, ziehen zum Verschieben"><span class="ring"></span><b>ET</b><span class="badge" id="badge"></span></div>
 
   <div class="plate project">
     <div class="icon"><svg viewBox="0 0 24 24"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h4.2c.6 0 1.2.3 1.6.7L12.8 6h5.7A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/></svg></div>
@@ -168,10 +189,6 @@
     <div class="status" id="enhStatus"></div>
     <div class="hint">Lokal mit DeepFilterNet. Dateien aus 03_Audio/…Interview(s) und Unterordnern landen verbessert in Interview(s)/Enhanced und werden importiert.</div>
   </section>
-
-  <div class="row" style="margin:0 0 10px">
-    <label class="toggle"><input type="checkbox" id="onTop"><span class="cap"><svg viewBox="0 0 12 12"><path d="M2.5 6.3 5 8.7l4.6-5.2"/></svg></span>Immer im Vordergrund</label>
-  </div>
 
   <details class="plate"><summary>LOG</summary><div id="log"></div></details>
 <script src="js/panel.js"></script>

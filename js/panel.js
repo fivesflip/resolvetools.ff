@@ -63,9 +63,35 @@ setTimeout(checkUpdate, 5000);
 setInterval(checkUpdate, UPDATE_EVERY);
 
 // ---------------------------------------------------------------- window
-$('onTop').checked = store.get('editToolsOnTop', '0') === '1';
-ipcRenderer.invoke('set-on-top', $('onTop').checked);
-$('onTop').onchange = e => { store.set('editToolsOnTop', e.target.checked ? '1' : '0'); ipcRenderer.invoke('set-on-top', e.target.checked); };
+// Palette: collapsed it is a small round button (drag to move, click to expand); Footage Sync and
+// everything else keep running either way. The badge counts files imported while collapsed.
+let unseen = 0;
+function showMini(on) {
+  document.body.classList.toggle('mini', on);
+  if (!on) { unseen = 0; $('badge').textContent = ''; }
+}
+ipcRenderer.invoke('get-collapsed').then(showMini);
+$('fold').onclick = () => ipcRenderer.invoke('set-collapsed', true).then(showMini);
+$('mini').addEventListener('mousedown', e => {
+  let lastX = e.screenX, lastY = e.screenY, moved = 0;
+  const move = ev => {
+    const dx = ev.screenX - lastX, dy = ev.screenY - lastY;
+    lastX = ev.screenX; lastY = ev.screenY; moved += Math.abs(dx) + Math.abs(dy);
+    if (dx || dy) ipcRenderer.invoke('move-by', dx, dy);
+  };
+  const up = () => {
+    window.removeEventListener('mousemove', move);
+    window.removeEventListener('mouseup', up);
+    if (moved < 4) ipcRenderer.invoke('set-collapsed', false).then(showMini);
+  };
+  window.addEventListener('mousemove', move);
+  window.addEventListener('mouseup', up);
+});
+function noteImported(n) {
+  if (!document.body.classList.contains('mini')) return;
+  unseen += n;
+  $('badge').textContent = unseen > 99 ? '99+' : String(unseen);
+}
 document.addEventListener('keydown', e => { if (e.key === 'I' && e.metaKey && e.altKey) ipcRenderer.invoke('devtools'); });
 window.addEventListener('beforeunload', () => window.CleanupResolveInterface && window.CleanupResolveInterface());
 
@@ -75,6 +101,9 @@ function leds() {
   $('ledSeq').className = 'led' + (seqBusy ? ' busy' : $('autoSeq').checked ? ' on' : '');
   $('ledEnh').className = 'led' + (enhRunning ? ' busy' : $('autoEnh').checked ? ' on' : '');
   $('enhKeys').classList.toggle('on', enhRunning);
+  $('mini').className = busy || seqBusy || enhRunning ? 'busy' : $('auto').checked && root ? 'on' : '';
+  $('mini').title = `Edit Tools – ${!root ? 'kein Projektordner' : $('auto').checked ? 'Auto-Sync an' : 'Auto-Sync aus'}` +
+    ` · ${$('status').textContent || ''} – klicken zum Ausklappen, ziehen zum Verschieben`;
 }
 setInterval(leds, 500);
 $('enhKeys').innerHTML = '<i></i>'.repeat(12);
@@ -168,6 +197,7 @@ async function sync(manual) {
         const n = rv.importInto(files, bin);
         if (!n) { log(`Import in ${bin}: Resolve hat nichts importiert`); continue; }
         files.forEach(f => known.add(nfc(f)));
+        noteImported(files.length);
         log(`+${files.length} → ${bin}\n    ` + files.map(f => path.basename(f)).join('\n    '));
         if (enh.isInterview(bin)) queueEnhance(files);
       } catch (e) {
@@ -209,7 +239,8 @@ function setAuto(on) {
 }
 $('now').onclick = () => sync(true);
 $('auto').onchange = e => setAuto(e.target.checked);
-$('auto').checked = store.get('editToolsAutoSync', '0') === '1';  // off by default
+// On by default: nothing happens until a project folder is picked for the project.
+$('auto').checked = store.get('editToolsAutoSync', '1') === '1';
 setAuto($('auto').checked);
 
 // ---------------------------------------------------------------- first timeline
