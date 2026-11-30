@@ -4,7 +4,7 @@
 // only visible while Resolve (or the panel itself) is the frontmost app. Footage Sync keeps running
 // in both states. Node is enabled in the panel (compatibility mode, see Resolve's
 // CompatibleSamplePlugin), because Footage Sync and Interview Enhance need fs and child_process.
-const { app, BrowserWindow, dialog, ipcMain, screen } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, screen } = require('electron');
 const { execFile } = require('child_process');
 const fs = require('fs');
 const path = require('path');
@@ -139,5 +139,10 @@ ipcMain.handle('pick-folder', async (e, start) => {
 
 ipcMain.handle('devtools', () => { if (win) win.webContents.openDevTools({ mode: 'detach' }); });
 
-app.on('ready', createWindow);
+app.on('ready', () => {
+  // Only an Edit menu (copy/paste in the fields). Electron's default menu has Reload (Cmd+R), and
+  // reloading the panel hangs the bridge to Resolve.
+  Menu.setApplicationMenu(Menu.buildFromTemplate([{ role: 'editMenu' }]));
+  createWindow();
+});
 app.on('window-all-closed', () => app.quit());
