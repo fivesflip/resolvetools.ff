@@ -136,6 +136,8 @@ async function expand() {
   if (!reduceMotion) document.body.classList.add('g-in');
   showMini(await ipcRenderer.invoke('set-collapsed', false));
   $('mini').classList.remove('g-out');
+  // the window resize arrives a few frames later; size the rain canvas to the full panel
+  for (let i = 0; i < 20 && innerWidth < 100; i++) await new Promise(r => requestAnimationFrame(r));
   codeRain(480);
   await wait(420);
   document.body.classList.remove('g-in');
