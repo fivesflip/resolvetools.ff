@@ -75,8 +75,11 @@ function showMini(on) {
 ipcRenderer.invoke('get-collapsed').then(showMini);
 
 // Glitch in the matrix: green code rain on a canvas over the panel while it tears apart (CSS
-// classes g-out / g-in in index.html). Skipped when the system asks for reduced motion.
+// classes g-out / g-in in index.html). Only on the full panel: in the 52 px button window it would
+// fill the square around the round button. Skipped when the system asks for reduced motion.
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// The rain canvas sits on <html>, outside <body>, so the body's glitch clipping doesn't cut it away.
+document.documentElement.appendChild($('fx'));
 const GLYPHS = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789';
 function codeRain(ms) {
   if (reduceMotion) return;
@@ -85,21 +88,25 @@ function codeRain(ms) {
   const g = c.getContext('2d');
   g.scale(dpr, dpr);
   const size = w < 80 ? 7 : 12, cols = Math.ceil(w / size);
-  const drops = Array.from({ length: cols }, () => Math.random() * -h / size);
+  const drops = Array.from({ length: cols }, () => Math.random() * h / size * .6);   // start mid-fall
   g.font = `${size}px Mono, Menlo, monospace`;
   c.classList.add('on');
   const end = performance.now() + ms;
   (function frame(now) {
     g.globalCompositeOperation = 'destination-out';
-    g.fillStyle = 'rgba(0,0,0,.28)';
+    g.fillStyle = 'rgba(0,0,0,.12)';           // slow fade: long green trails
     g.fillRect(0, 0, w, h);
     g.globalCompositeOperation = 'source-over';
+    g.shadowColor = '#3dff7a';
+    g.shadowBlur = 6;
     for (let i = 0; i < cols; i++) {
       const y = drops[i] * size;
-      g.fillStyle = Math.random() < .15 ? '#d8ffe0' : '#3dff7a';
-      g.fillText(GLYPHS[(Math.random() * GLYPHS.length) | 0], i * size, y);
-      drops[i] += 1 + Math.random() * 1.5;
-      if (y > h && Math.random() > .9) drops[i] = Math.random() * -4;
+      for (let k = 0; k < 2; k++) {               // bright head plus one glyph behind it
+        g.fillStyle = k === 0 ? '#e6ffec' : '#3dff7a';
+        g.fillText(GLYPHS[(Math.random() * GLYPHS.length) | 0], i * size, y - k * size);
+      }
+      drops[i] += 1.2 + Math.random() * 1.8;
+      if (y > h && Math.random() > .85) drops[i] = Math.random() * -4;
     }
     if (now < end) requestAnimationFrame(frame);
     else { g.clearRect(0, 0, w, h); c.classList.remove('on'); }
@@ -116,7 +123,6 @@ async function collapse() {
   await wait(380);
   showMini(await ipcRenderer.invoke('set-collapsed', true));
   document.body.classList.remove('g-out');
-  codeRain(280);
   if (!reduceMotion) $('mini').classList.add('g-in');
   await wait(300);
   $('mini').classList.remove('g-in');
@@ -125,7 +131,6 @@ async function collapse() {
 async function expand() {
   if (folding) return;
   folding = true;
-  codeRain(220);
   if (!reduceMotion) $('mini').classList.add('g-out');
   await wait(200);
   if (!reduceMotion) document.body.classList.add('g-in');
