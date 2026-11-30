@@ -110,7 +110,7 @@
           color: var(--ink); font: 600 14px/1 Rounded, -apple-system, sans-serif; cursor: pointer; padding: 0; }
   #mini { display: none; }
   body.mini { background: transparent; border: 0; padding: 0; min-height: 0; overflow: hidden; }
-  body.mini > *:not(#mini):not(script) { display: none !important; }
+  body.mini > *:not(#mini):not(#fx):not(script) { display: none !important; }
   body.mini #mini { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; cursor: pointer;
           background: var(--plate); border: 1px solid var(--rim); box-shadow: 0 2px 8px rgba(0,0,0,.45); position: relative; }
   #mini b { font: 700 13px Rounded, -apple-system, sans-serif; color: var(--ink); letter-spacing: -.02em; }
@@ -120,6 +120,50 @@
   #mini .badge { position: absolute; top: -2px; right: -2px; min-width: 16px; height: 16px; border-radius: 8px; padding: 0 4px;
           background: var(--accent); color: var(--accent-ink); font: 700 10px/16px Mono, monospace; text-align: center; }
   #mini .badge:empty { display: none; }
+
+  /* glitch in the matrix: collapsing and expanding tear the panel into slices, split the colours and
+     drop green code over it for a fraction of a second */
+  #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; display: none; }
+  #fx.on { display: block; }
+  body.g-out { animation: g-out .38s steps(1, end) forwards; }
+  body.g-in { animation: g-in .42s steps(1, end); }
+  #mini.g-in { animation: m-in .3s steps(1, end); }
+  #mini.g-out { animation: m-out .2s steps(1, end) forwards; }
+  @keyframes g-out {
+    0%   { clip-path: inset(0 0 0 0); transform: none; filter: none; }
+    10%  { clip-path: inset(12% 0 58% 0); transform: translate(-7px, 0) skewX(9deg); filter: drop-shadow(3px 0 #ff2bd6) drop-shadow(-3px 0 #00f0ff); }
+    20%  { clip-path: inset(62% 0 9% 0); transform: translate(9px, 0); filter: drop-shadow(-4px 0 #ff2bd6) drop-shadow(4px 0 #3dff7a) hue-rotate(60deg); }
+    30%  { clip-path: inset(28% 0 41% 0); transform: translate(-4px, 2px) skewX(-14deg); filter: drop-shadow(5px 0 #00f0ff) saturate(3); }
+    45%  { clip-path: inset(0 0 84% 0); transform: translate(11px, 0); filter: drop-shadow(-3px 0 #3dff7a) invert(.15); }
+    60%  { clip-path: inset(47% 0 46% 0); transform: translate(-13px, 0) scaleY(1.5); filter: drop-shadow(4px 0 #ff2bd6); }
+    75%  { clip-path: inset(49.4% 0 49.4% 0); transform: scaleX(1.15); filter: brightness(2) drop-shadow(0 0 4px #3dff7a); }
+    90%  { clip-path: inset(49.8% 38% 49.8% 38%); transform: none; filter: brightness(3); }
+    100% { clip-path: inset(50% 50% 50% 50%); opacity: 0; }
+  }
+  @keyframes g-in {
+    0%   { clip-path: inset(49.8% 45% 49.8% 45%); filter: brightness(3); }
+    12%  { clip-path: inset(49.4% 0 49.4% 0); filter: brightness(2) drop-shadow(0 0 4px #3dff7a); }
+    25%  { clip-path: inset(40% 0 38% 0); transform: translate(10px, 0) scaleY(1.4); filter: drop-shadow(-4px 0 #ff2bd6) drop-shadow(4px 0 #00f0ff); }
+    40%  { clip-path: inset(8% 0 55% 0); transform: translate(-8px, 0) skewX(10deg); filter: drop-shadow(3px 0 #3dff7a) hue-rotate(-50deg); }
+    55%  { clip-path: inset(57% 0 4% 0); transform: translate(6px, 0); filter: drop-shadow(-5px 0 #00f0ff) saturate(2.5); }
+    70%  { clip-path: inset(0 0 22% 0); transform: translate(-3px, 0) skewX(-5deg); filter: drop-shadow(2px 0 #ff2bd6); }
+    85%  { clip-path: inset(0 0 0 0); transform: translate(2px, 0); filter: drop-shadow(-1px 0 #00f0ff); }
+    100% { clip-path: inset(0 0 0 0); transform: none; filter: none; }
+  }
+  @keyframes m-in {
+    0%   { transform: scale(.1, .05); filter: brightness(3); }
+    25%  { transform: scale(1.4, .2) translateX(4px); filter: drop-shadow(-3px 0 #ff2bd6) drop-shadow(3px 0 #00f0ff); }
+    50%  { transform: scale(.8, 1.2) translateX(-3px); filter: drop-shadow(2px 0 #3dff7a) hue-rotate(80deg); }
+    75%  { transform: scale(1.1) translateX(2px); filter: drop-shadow(-2px 0 #00f0ff); }
+    100% { transform: none; filter: none; }
+  }
+  @keyframes m-out {
+    0%   { transform: none; }
+    30%  { transform: scale(1.3, .3) translateX(-4px); filter: drop-shadow(3px 0 #ff2bd6) drop-shadow(-3px 0 #00f0ff); }
+    65%  { transform: scale(.4, 1.4) translateX(3px); filter: drop-shadow(0 0 4px #3dff7a) brightness(2); }
+    100% { transform: scale(.05); opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { body.g-out, body.g-in, #mini.g-in, #mini.g-out { animation: none; } }
   #pick { height: 28px; padding: 0 10px; font-size: 11.5px; }
 </style></head>
 <body>
@@ -129,6 +173,7 @@
     <button class="upd" id="upd" hidden></button>
     <button class="fold" id="fold" title="Einklappen (Auto-Sync läuft weiter)">–</button>
   </header>
+  <canvas id="fx" aria-hidden="true"></canvas>
   <div id="mini" title="Edit Tools – klicken zum Ausklappen, ziehen zum Verschieben"><span class="ring"></span><b>ET</b><span class="badge" id="badge"></span></div>
 
   <div class="plate project">

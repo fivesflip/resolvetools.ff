@@ -73,7 +73,70 @@ function showMini(on) {
   if (!on) { unseen = 0; $('badge').textContent = ''; }
 }
 ipcRenderer.invoke('get-collapsed').then(showMini);
-$('fold').onclick = () => ipcRenderer.invoke('set-collapsed', true).then(showMini);
+
+// Glitch in the matrix: green code rain on a canvas over the panel while it tears apart (CSS
+// classes g-out / g-in in index.html). Skipped when the system asks for reduced motion.
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const GLYPHS = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789';
+function codeRain(ms) {
+  if (reduceMotion) return;
+  const c = $('fx'), dpr = devicePixelRatio || 1, w = innerWidth, h = innerHeight;
+  c.width = w * dpr; c.height = h * dpr;
+  const g = c.getContext('2d');
+  g.scale(dpr, dpr);
+  const size = w < 80 ? 7 : 12, cols = Math.ceil(w / size);
+  const drops = Array.from({ length: cols }, () => Math.random() * -h / size);
+  g.font = `${size}px Mono, Menlo, monospace`;
+  c.classList.add('on');
+  const end = performance.now() + ms;
+  (function frame(now) {
+    g.globalCompositeOperation = 'destination-out';
+    g.fillStyle = 'rgba(0,0,0,.28)';
+    g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < cols; i++) {
+      const y = drops[i] * size;
+      g.fillStyle = Math.random() < .15 ? '#d8ffe0' : '#3dff7a';
+      g.fillText(GLYPHS[(Math.random() * GLYPHS.length) | 0], i * size, y);
+      drops[i] += 1 + Math.random() * 1.5;
+      if (y > h && Math.random() > .9) drops[i] = Math.random() * -4;
+    }
+    if (now < end) requestAnimationFrame(frame);
+    else { g.clearRect(0, 0, w, h); c.classList.remove('on'); }
+  })(performance.now());
+}
+const wait = ms => new Promise(r => setTimeout(r, reduceMotion ? 0 : ms));
+// The class stays on until the window has its new size, so no unglitched frame shows in between.
+let folding = false;
+async function collapse() {
+  if (folding) return;
+  folding = true;
+  codeRain(420);
+  if (!reduceMotion) document.body.classList.add('g-out');
+  await wait(380);
+  showMini(await ipcRenderer.invoke('set-collapsed', true));
+  document.body.classList.remove('g-out');
+  codeRain(280);
+  if (!reduceMotion) $('mini').classList.add('g-in');
+  await wait(300);
+  $('mini').classList.remove('g-in');
+  folding = false;
+}
+async function expand() {
+  if (folding) return;
+  folding = true;
+  codeRain(220);
+  if (!reduceMotion) $('mini').classList.add('g-out');
+  await wait(200);
+  if (!reduceMotion) document.body.classList.add('g-in');
+  showMini(await ipcRenderer.invoke('set-collapsed', false));
+  $('mini').classList.remove('g-out');
+  codeRain(480);
+  await wait(420);
+  document.body.classList.remove('g-in');
+  folding = false;
+}
+$('fold').onclick = collapse;
 $('mini').addEventListener('mousedown', e => {
   let lastX = e.screenX, lastY = e.screenY, moved = 0;
   const move = ev => {
@@ -84,7 +147,7 @@ $('mini').addEventListener('mousedown', e => {
   const up = () => {
     window.removeEventListener('mousemove', move);
     window.removeEventListener('mouseup', up);
-    if (moved < 4) ipcRenderer.invoke('set-collapsed', false).then(showMini);
+    if (moved < 4) expand();
   };
   window.addEventListener('mousemove', move);
   window.addEventListener('mouseup', up);
