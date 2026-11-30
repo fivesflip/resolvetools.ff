@@ -1,0 +1,6 @@
+{
+    "name": "edit-tools-resolve",
+    "version": "1.0.0",
+    "description": "Edit Tools for DaVinci Resolve Studio (Workflow Integration Plugin)",
+    "main": "main.js"
+}

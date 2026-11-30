@@ -1,0 +1,178 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Edit Tools</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; style-src 'self' 'unsafe-inline' file:; script-src 'self' file:; font-src file:">
+<style>
+  /* Ingest look: plates, keycap buttons with a skirt that springs in, LED dots, SF Rounded + Mono. */
+  @font-face { font-family: Rounded; src: url('file:///System/Library/Fonts/SFNSRounded.ttf'); font-weight: 1 1000; }
+  @font-face { font-family: Mono; src: url('file:///System/Library/Fonts/SFNSMono.ttf'); font-weight: 1 1000; }
+  :root {
+    --bg:#0D0D0D; --plate:#181818; --edge:#2A2A2A; --well:#101010; --key:#242424; --skirt:#000; --rim:#333;
+    --ink:#F2F2F2; --muted:#7C7C7C; --accent:#F2F2F2; --accent-skirt:#A9A9A9; --accent-ink:#111;
+  }
+  :root[data-theme=light] {
+    --bg:#F1F1F0; --plate:#FFF; --edge:#E3E3E1; --well:#F4F4F3; --key:#FFF; --skirt:#D4D4D2; --rim:#D9D9D7;
+    --ink:#111; --muted:#8A8A88; --accent:#161616; --accent-skirt:#000; --accent-ink:#FFF;
+  }
+  * { box-sizing: border-box; }
+  html, body { background: var(--bg); }
+  body { color: var(--ink); font: 13px Rounded, -apple-system, sans-serif; margin: 0; padding: 4px 12px 12px;
+         -webkit-font-smoothing: antialiased; user-select: none; }
+  .mono { font-family: Mono, Menlo, monospace; }
+  .muted { color: var(--muted); }
+
+  header { display: flex; align-items: baseline; gap: 8px; padding: 6px 4px 10px; }
+  header h1 { font-size: 19px; font-weight: 700; margin: 0; letter-spacing: -.01em; }
+  header .ver { font: 10px Mono, monospace; color: var(--muted); }
+  header .upd { margin-left: auto; font: 600 11px Rounded, -apple-system, sans-serif; color: var(--ink);
+    background: var(--key); border: 1px solid var(--edge); border-radius: 6px; padding: 2px 8px; cursor: pointer; }
+  header .upd[hidden] { display: none; }
+
+  .led { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); opacity: .35; flex: none;
+         align-self: center; transition: opacity .2s, background .2s; }
+  .led.on { background: var(--ink); opacity: 1; }
+  .led.busy { background: var(--ink); opacity: 1; animation: blink 1s ease-in-out infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+
+  .plate { background: var(--plate); border: 1px solid var(--edge); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+  .plate-head { display: flex; align-items: center; gap: 8px; }
+  .plate-head h2 { font-size: 14px; font-weight: 600; margin: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .status { font: 11px/1.45 Mono, monospace; color: var(--muted); margin-top: 8px; word-break: break-word; }
+  .status:empty { display: none; }
+  .status b { color: var(--ink); font-weight: 600; }
+  .hint { font-size: 11.5px; line-height: 1.45; color: var(--muted); margin-top: 8px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+  .spacer { flex: 1; }
+
+  /* project plate */
+  .project { display: flex; gap: 12px; align-items: center; }
+  .icon { width: 38px; height: 38px; border-radius: 9px; background: var(--key); border: 1px solid var(--rim);
+          box-shadow: 0 3px 0 var(--skirt); margin-bottom: 3px; display: grid; place-items: center; flex: none; }
+  .icon svg { width: 17px; height: 17px; fill: var(--ink); }
+  .project .txt { min-width: 0; }
+  #projName { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #root { font: 11px/1.4 Mono, monospace; color: var(--muted); word-break: break-all; margin-top: 2px; }
+
+  /* keycap buttons */
+  .key { font: 600 12.5px Rounded, -apple-system, sans-serif; color: var(--ink); background: var(--key);
+         border: 1px solid var(--rim); border-radius: 9px; padding: 0 13px; height: 32px; cursor: pointer;
+         box-shadow: 0 3px 0 var(--skirt); margin-bottom: 3px; transition: transform .06s, box-shadow .06s;
+         display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; outline: none; }
+  .key:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--skirt); }
+  .key.accent { background: var(--accent); color: var(--accent-ink); border-color: rgba(255,255,255,.08); box-shadow: 0 3px 0 var(--accent-skirt); }
+  .key.accent:active { box-shadow: 0 1px 0 var(--accent-skirt); }
+  .key:disabled { opacity: .45; cursor: default; transform: none; }
+  .key svg { width: 13px; height: 13px; fill: currentColor; }
+
+  /* checkbox as compact keycap with a check */
+  .toggle { display: inline-flex; align-items: center; gap: 9px; cursor: pointer; font-size: 12.5px; }
+  .toggle input { display: none; }
+  .toggle .cap { width: 26px; height: 26px; border-radius: 7px; background: var(--key); border: 1px solid var(--rim);
+                 box-shadow: 0 3px 0 var(--skirt); margin-bottom: 3px; display: grid; place-items: center;
+                 transition: transform .06s, box-shadow .06s; flex: none; }
+  .toggle .cap svg { width: 12px; height: 12px; fill: none; stroke: var(--accent-ink); stroke-width: 3.2;
+                     stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+  .toggle input:checked + .cap { background: var(--accent); border-color: var(--accent); box-shadow: 0 3px 0 var(--accent-skirt); }
+  .toggle input:checked + .cap svg { opacity: 1; }
+  .toggle:active .cap { transform: translateY(2px); box-shadow: 0 1px 0 var(--skirt); }
+
+  /* settings wells */
+  .fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+  .field { background: var(--well); border: 1px solid var(--edge); border-radius: 8px; padding: 6px 9px 7px; min-width: 0; }
+  .field label { display: block; font: 600 9.5px Mono, monospace; letter-spacing: .06em; color: var(--muted); }
+  .field .val { display: flex; align-items: baseline; gap: 3px; margin-top: 2px; }
+  .field input { all: unset; display: block; font: 600 15px Mono, monospace; color: var(--ink); width: 100%; min-width: 0; cursor: text; }
+  .field input::-webkit-inner-spin-button { -webkit-appearance: none; }
+  .field .unit { font: 10px Mono, monospace; color: var(--muted); }
+  .field:focus-within { border-color: var(--muted); }
+
+  /* key progress row (indeterminate while enhancing) */
+  .keys { display: none; gap: 3px; height: 10px; margin-top: 10px; }
+  .keys.on { display: flex; }
+  .keys i { flex: 1; border-radius: 3px; background: var(--key); border: 1px solid var(--edge);
+            animation: run 1.6s linear infinite; }
+  @keyframes run { 0%, 30% { background: var(--accent); border-color: var(--accent); } 31%, 100% { background: var(--key); border-color: var(--edge); } }
+
+  details.plate { padding: 10px 12px; }
+  details summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px;
+                    font: 600 10px Mono, monospace; letter-spacing: .08em; color: var(--muted); }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::after { content: '+'; margin-left: auto; font-size: 13px; }
+  details[open] summary::after { content: '–'; }
+  #log { font: 10.5px/1.5 Mono, monospace; color: var(--muted); white-space: pre-wrap; max-height: 34vh; overflow: auto;
+         margin-top: 8px; user-select: text; }
+  .project .txt { flex: 1; }
+  #pick { height: 28px; padding: 0 10px; font-size: 11.5px; }
+</style></head>
+<body>
+  <header>
+    <span class="led" id="ledMain"></span>
+    <h1>edit tools</h1><span class="ver" id="ver"></span>
+    <button class="upd" id="upd" hidden></button>
+  </header>
+
+  <div class="plate project">
+    <div class="icon"><svg viewBox="0 0 24 24"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h4.2c.6 0 1.2.3 1.6.7L12.8 6h5.7A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/></svg></div>
+    <div class="txt">
+      <div id="projName">Kein Projekt</div>
+      <div id="root">Resolve-Projekt öffnen</div>
+    </div>
+    <button class="key" id="pick">Ordner</button>
+  </div>
+
+  <section class="plate">
+    <div class="plate-head"><span class="led" id="ledSync"></span><h2>Footage Sync</h2></div>
+    <div class="row">
+      <label class="toggle"><input type="checkbox" id="auto"><span class="cap"><svg viewBox="0 0 12 12"><path d="M2.5 6.3 5 8.7l4.6-5.2"/></svg></span>Auto-Sync</label>
+      <span class="spacer"></span>
+      <button class="key accent" id="now"><svg viewBox="0 0 16 16"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm.75 3.5v4.69l1.72-1.72 1.06 1.06L8 12.06 4.47 8.53l1.06-1.06 1.72 1.72V4.5z"/></svg>Jetzt syncen</button>
+    </div>
+    <div class="status" id="status"></div>
+    <div class="hint">Importiert neue Dateien aus 02_Footage, 03_Audio und 04_Graphics in gleichnamige Bins. Proxies aus Proxy-, Proxies- und SUB-Ordnern werden ans Original gehängt. Abspielen: Wiedergabe › Proxy-Medien verwenden.</div>
+  </section>
+
+  <section class="plate">
+    <div class="plate-head"><span class="led" id="ledSeq"></span><h2>Erste Timeline</h2></div>
+    <div class="row">
+      <label class="toggle"><input type="checkbox" id="autoSeq"><span class="cap"><svg viewBox="0 0 12 12"><path d="M2.5 6.3 5 8.7l4.6-5.2"/></svg></span>Bei neuem Projekt</label>
+      <span class="spacer"></span>
+      <button class="key" id="seqNow">Jetzt anlegen</button>
+    </div>
+    <div class="status" id="seqStatus"></div>
+    <div class="hint">1920×1080 mit der Framerate der Clips in 02_Footage, solange das Projekt noch keine Timeline hat.</div>
+  </section>
+
+  <section class="plate">
+    <div class="plate-head"><span class="led" id="ledStab"></span><h2>Stabilisieren</h2></div>
+    <div class="row">
+      <span class="muted" style="font-size:12px">Markierte Clips der Timeline</span>
+      <span class="spacer"></span>
+      <button class="key" id="stab">Stabilisieren</button>
+    </div>
+    <div class="status" id="stabStatus"></div>
+    <div class="hint">Auch über Workspace › Scripts › Edit Tools Stabilize, per macOS-App-Kurzbefehl auf eine Taste legbar. Clips mit Speed werden bei Bedarf zum Compound Clip.</div>
+  </section>
+
+  <section class="plate">
+    <div class="plate-head"><span class="led" id="ledEnh"></span><h2>Interview Enhance</h2></div>
+    <div class="row">
+      <label class="toggle"><input type="checkbox" id="autoEnh"><span class="cap"><svg viewBox="0 0 12 12"><path d="M2.5 6.3 5 8.7l4.6-5.2"/></svg></span>Neue Interviews</label>
+      <span class="spacer"></span>
+      <button class="key" id="enhRedo">Alle neu berechnen</button>
+    </div>
+    <div class="fields">
+      <div class="field"><label for="enhStrength">SPRACHE</label><div class="val"><input type="number" id="enhStrength" min="0" max="100" step="1"><span class="unit">%</span></div></div>
+      <div class="field"><label for="enhBackground">HINTERGR.</label><div class="val"><input type="number" id="enhBackground" min="0" max="100" step="1"><span class="unit">%</span></div></div>
+      <div class="field"><label for="enhLoudness">PEGEL</label><div class="val"><input type="number" id="enhLoudness" min="-30" max="0" step="1"><span class="unit">LUFS</span></div></div>
+    </div>
+    <div class="keys" id="enhKeys"></div>
+    <div class="status" id="enhStatus"></div>
+    <div class="hint">Lokal mit DeepFilterNet. Dateien aus 03_Audio/…Interview(s) und Unterordnern landen verbessert in Interview(s)/Enhanced und werden importiert.</div>
+  </section>
+
+  <div class="row" style="margin:0 0 10px">
+    <label class="toggle"><input type="checkbox" id="onTop"><span class="cap"><svg viewBox="0 0 12 12"><path d="M2.5 6.3 5 8.7l4.6-5.2"/></svg></span>Immer im Vordergrund</label>
+  </div>
+
+  <details class="plate"><summary>LOG</summary><div id="log"></div></details>
+<script src="js/panel.js"></script>
+</body></html>

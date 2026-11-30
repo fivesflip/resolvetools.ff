@@ -1,0 +1,6 @@
+# Blackmagic's scripting bridge: copied from the local Resolve installation by install.sh, not redistributed
+WorkflowIntegration.node
+.DS_Store
+__pycache__/
+*.pyc
+node_modules/
