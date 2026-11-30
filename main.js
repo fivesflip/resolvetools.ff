@@ -3,7 +3,12 @@
 // see Resolve's CompatibleSamplePlugin), because Footage Sync and Interview Enhance need fs and
 // child_process.
 const { app, BrowserWindow, dialog, ipcMain } = require('electron');
+const fs = require('fs');
 const path = require('path');
+
+// Developer machines: a local file ".debug" (not in the repo) opens Chrome DevTools remote debugging,
+// so the panel can be driven and tested from outside (http://localhost:9229).
+if (fs.existsSync(path.join(__dirname, '.debug'))) app.commandLine.appendSwitch('remote-debugging-port', '9229');
 
 let win = null;
 

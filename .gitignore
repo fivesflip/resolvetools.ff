@@ -4,3 +4,5 @@ WorkflowIntegration.node
 __pycache__/
 *.pyc
 node_modules/
+# Remote debugging for local development, never ship
+.debug
